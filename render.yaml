@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: healthcare-agent
+    runtime: python
+    buildCommand: pip install -r requirements.txt && python scripts/seed_data.py || true
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false          # You'll paste this in the Render dashboard
+      - key: DATABASE_URL
+        value: sqlite:///./healthcare.db
+      - key: APP_ENV
+        value: production

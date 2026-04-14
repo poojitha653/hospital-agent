@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedAssist — Healthcare Appointment Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --g50:#e8f5ee;--g100:#c3e5d0;--g200:#9FE1CB;--g400:#2d9b6e;--g600:#1a6b4a;--g800:#0d3d2a;
+  --s50:#f8fafc;--s100:#f1f5f9;--s200:#e2e8f0;--s300:#cbd5e1;--s400:#94a3b8;--s500:#64748b;--s600:#475569;--s700:#334155;--s800:#1e293b;--s900:#0f172a;
+  --a400:#f59e0b;--r400:#f43f5e;--r600:#e11d48;--b400:#3b82f6;
+  --rad-sm:8px;--rad-md:12px;--rad-lg:18px;--rad-xl:24px;
+  --sh-sm:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh-md:0 4px 16px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.04);
+  --sh-lg:0 12px 40px rgba(0,0,0,.12),0 4px 12px rgba(0,0,0,.06);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:linear-gradient(145deg,#e8f5ee 0%,#f0f7f4 40%,#eef4fb 100%);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 600px 400px at 20% 10%,rgba(45,155,110,.07) 0%,transparent 60%),
+    radial-gradient(ellipse 500px 350px at 80% 90%,rgba(59,130,246,.05) 0%,transparent 60%);
+}
+
+/* ── App wrapper ──────────────────────────────────────── */
+.wrap{
+  position:relative;z-index:1;width:100%;max-width:1100px;
+  display:flex;gap:20px;align-items:stretch;height:90vh;max-height:800px;
+}
+
+/* ── Sidebar ──────────────────────────────────────────── */
+.sidebar{
+  width:270px;flex-shrink:0;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(14px);
+  border-radius:var(--rad-xl);border:1px solid rgba(255,255,255,.95);
+  box-shadow:var(--sh-lg);display:flex;flex-direction:column;overflow:hidden;
+}
+.sb-head{padding:22px 18px 14px;border-bottom:1px solid var(--s100);}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:5px;}
+.brand-icon{
+  width:36px;height:36px;border-radius:10px;font-size:18px;
+  background:linear-gradient(135deg,var(--g600),var(--g400));
+  display:flex;align-items:center;justify-content:center;
+}
+.brand-name{font-family:'DM Serif Display',serif;font-size:20px;color:var(--g800);letter-spacing:-.3px;}
+.brand-tag{font-size:11px;color:var(--s400);letter-spacing:.3px;text-transform:uppercase;}
+
+.pt-card{margin:14px;padding:13px;background:var(--g50);border-radius:var(--rad-md);border:1px solid var(--g100);display:none;}
+.pt-card.on{display:block;}
+.pt-label{font-size:10px;font-weight:600;color:var(--g400);text-transform:uppercase;letter-spacing:.8px;margin-bottom:3px;}
+.pt-name{font-size:15px;font-weight:600;color:var(--g800);}
+.pt-id{font-size:12px;color:var(--s400);margin-top:2px;}
+
+.sb-nav{padding:6px 10px;flex:1;overflow-y:auto;}
+.nav-sec{font-size:10px;font-weight:600;color:var(--s400);text-transform:uppercase;letter-spacing:.8px;padding:10px 8px 5px;}
+.nb{
+  width:100%;padding:10px 12px;display:flex;align-items:center;gap:10px;
+  background:transparent;border:none;border-radius:var(--rad-sm);
+  font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--s600);
+  cursor:pointer;text-align:left;transition:all .15s;margin-bottom:2px;
+}
+.nb:hover{background:var(--g50);color:var(--g600);}
+.nb.on{background:var(--g50);color:var(--g600);}
+.nb-ico{font-size:15px;flex-shrink:0;width:20px;text-align:center;}
+.nb-badge{
+  margin-left:auto;background:var(--g400);color:white;
+  font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;
+}
+
+.sb-foot{padding:14px;border-top:1px solid var(--s100);}
+.conn-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--s400);}
+.conn-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;flex-shrink:0;animation:pdot 2s infinite;}
+@keyframes pdot{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.85)}}
+
+/* ── Main panel ───────────────────────────────────────── */
+.main{
+  flex:1;min-width:0;display:flex;flex-direction:column;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+  border-radius:var(--rad-xl);border:1px solid rgba(255,255,255,.98);
+  box-shadow:var(--sh-lg);overflow:hidden;position:relative;
+}
+
+/* ── Panel header ─────────────────────────────────────── */
+.ph{
+  padding:16px 22px;border-bottom:1px solid var(--s100);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.ph-title{font-size:15px;font-weight:600;color:var(--s800);}
+.ph-sub{font-size:12px;color:var(--s400);margin-top:2px;}
+.ph-acts{display:flex;gap:8px;}
+.ico-btn{
+  width:33px;height:33px;border-radius:var(--rad-sm);background:var(--s100);
+  border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  font-size:14px;color:var(--s600);transition:all .15s;font-family:inherit;
+}
+.ico-btn:hover{background:var(--g50);color:var(--g600);}
+
+/* ── Views ────────────────────────────────────────────── */
+.view{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.view.on{display:flex;}
+
+/* ── Login ────────────────────────────────────────────── */
+#vLogin{align-items:center;justify-content:center;padding:36px 24px;}
+.login-icon{font-size:60px;animation:float 3s ease-in-out infinite;margin-bottom:6px;}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.login-title{font-family:'DM Serif Display',serif;font-size:27px;color:var(--g800);text-align:center;margin-bottom:7px;}
+.login-sub{font-size:13px;color:var(--s400);text-align:center;line-height:1.65;max-width:310px;margin-bottom:28px;}
+.lform{width:100%;max-width:340px;display:flex;flex-direction:column;gap:11px;}
+.fl{font-size:12px;font-weight:600;color:var(--s600);letter-spacing:.3px;margin-bottom:4px;display:block;}
+.fi{
+  width:100%;padding:13px 15px;border:1.5px solid var(--s200);border-radius:var(--rad-md);
+  font-family:'DM Sans',sans-serif;font-size:15px;color:var(--s800);background:white;outline:none;transition:all .2s;
+}
+.fi:focus{border-color:var(--g400);box-shadow:0 0 0 3px rgba(45,155,110,.1);}
+.fi.err{border-color:var(--r400);box-shadow:0 0 0 3px rgba(244,63,94,.1);}
+.ferr{font-size:12px;color:var(--r600);display:none;padding-left:2px;margin-top:-5px;}
+.ferr.on{display:block;}
+.btn-p{
+  padding:14px 18px;background:linear-gradient(135deg,var(--g600),var(--g400));
+  color:white;border:none;border-radius:var(--rad-md);
+  font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:all .2s;box-shadow:0 4px 12px rgba(26,107,74,.28);
+}
+.btn-p:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(26,107,74,.34);}
+.btn-p:active{transform:translateY(0);}
+.btn-p:disabled{background:var(--s200);color:var(--s400);cursor:not-allowed;box-shadow:none;transform:none;}
+.btn-s{
+  padding:12px 18px;background:transparent;color:var(--g600);
+  border:1.5px solid var(--g200);border-radius:var(--rad-md);
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;
+}
+.btn-s:hover{background:var(--g50);}
+.divider{display:flex;align-items:center;gap:12px;color:var(--s300);font-size:13px;}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--s200);}
+.feat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:340px;margin-top:6px;}
+.feat{padding:9px 12px;background:var(--g50);border-radius:var(--rad-sm);font-size:12px;color:var(--g600);font-weight:500;display:flex;align-items:center;gap:6px;}
+
+/* ── Chat ─────────────────────────────────────────────── */
+.msgs{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;}
+.msgs::-webkit-scrollbar{width:4px;}
+.msgs::-webkit-scrollbar-thumb{background:var(--s200);border-radius:2px;}
+
+.mrow{display:flex;gap:10px;align-items:flex-end;}
+.mrow.u{flex-direction:row-reverse;}
+.mav{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.mrow.a .mav{background:linear-gradient(135deg,var(--g600),var(--g400));}
+.mrow.u .mav{background:var(--s200);}
+.mc{max-width:78%;display:flex;flex-direction:column;gap:3px;}
+.mrow.u .mc{align-items:flex-end;}
+.bub{padding:11px 15px;border-radius:18px;font-size:14px;line-height:1.6;word-wrap:break-word;}
+.mrow.a .bub{background:white;color:var(--s800);border:1px solid var(--s200);border-bottom-left-radius:4px;box-shadow:var(--sh-sm);}
+.mrow.u .bub{background:linear-gradient(135deg,var(--g600),var(--g400));color:white;border-bottom-right-radius:4px;box-shadow:0 3px 10px rgba(26,107,74,.25);}
+.mtime{font-size:10px;color:var(--s400);padding:0 4px;}
+
+/* ── Appointment card ─────────────────────────────────── */
+.ac{background:white;border:1.5px solid var(--g100);border-radius:var(--rad-lg);overflow:hidden;box-shadow:var(--sh-md);max-width:290px;margin-top:4px;}
+.ac-top{background:linear-gradient(135deg,var(--g600),var(--g400));padding:13px 15px;display:flex;align-items:center;gap:11px;}
+.ac-chk{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;color:white;font-size:15px;font-weight:700;flex-shrink:0;}
+.ac-ttl{font-size:13px;font-weight:600;color:white;}
+.ac-ref{font-size:11px;color:rgba(255,255,255,.72);margin-top:1px;}
+.ac-body{padding:11px 15px;}
+.ac-row{display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--s100);}
+.ac-row:last-child{border-bottom:none;}
+.ac-ico{font-size:13px;flex-shrink:0;margin-top:2px;}
+.ac-lbl{font-size:10px;color:var(--s400);text-transform:uppercase;letter-spacing:.5px;}
+.ac-val{font-size:12px;font-weight:500;color:var(--s800);margin-top:1px;}
+.ac-acts{display:flex;gap:7px;padding:11px 15px;border-top:1px solid var(--s100);}
+.aa{flex:1;padding:8px;border-radius:var(--rad-sm);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--s200);background:white;color:var(--s600);transition:all .15s;}
+.aa:hover{background:var(--s50);}
+.aa.p{background:var(--g600);color:white;border-color:var(--g600);}
+.aa.p:hover{background:var(--g800);}
+
+/* ── Typing ───────────────────────────────────────────── */
+.trow{display:none;flex-direction:row;gap:10px;align-items:flex-end;padding:0 18px 4px;}
+.trow.on{display:flex;}
+.tbub{background:white;border:1px solid var(--s200);border-radius:18px;border-bottom-left-radius:4px;padding:11px 14px;display:flex;gap:5px;align-items:center;box-shadow:var(--sh-sm);}
+.tdot{width:7px;height:7px;background:var(--s300);border-radius:50%;animation:bdc 1.2s infinite;}
+.tdot:nth-child(2){animation-delay:.15s}
+.tdot:nth-child(3){animation-delay:.3s}
+@keyframes bdc{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+
+/* ── Chips ────────────────────────────────────────────── */
+.chips{padding:7px 18px 3px;display:flex;gap:7px;overflow-x:auto;flex-shrink:0;}
+.chips::-webkit-scrollbar{display:none;}
+.chip{padding:7px 13px;background:white;border:1px solid var(--s200);border-radius:20px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;color:var(--s600);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;}
+.chip:hover{background:var(--g50);border-color:var(--g400);color:var(--g600);}
+
+/* ── Escalation ───────────────────────────────────────── */
+.esc-bar{display:none;padding:9px 20px;background:#fffbeb;border-top:1px solid rgba(245,158,11,.3);font-size:13px;color:#92400e;flex-shrink:0;}
+.esc-bar.on{display:block;}
+
+/* ── Input ────────────────────────────────────────────── */
+.ibar{padding:11px 18px 14px;border-top:1px solid var(--s100);display:flex;gap:10px;align-items:flex-end;flex-shrink:0;background:white;}
+.iwrap{flex:1;background:var(--s50);border:1.5px solid var(--s200);border-radius:var(--rad-lg);transition:all .2s;}
+.iwrap:focus-within{border-color:var(--g400);background:white;box-shadow:0 0 0 3px rgba(45,155,110,.08);}
+textarea{width:100%;background:transparent;border:none;outline:none;resize:none;padding:11px 15px;font-size:14px;font-family:'DM Sans',sans-serif;color:var(--s800);line-height:1.5;max-height:120px;display:block;}
+textarea::placeholder{color:var(--s400);}
+.sbtn{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--g600),var(--g400));color:white;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;align-self:flex-end;flex-shrink:0;box-shadow:0 3px 10px rgba(26,107,74,.28);transition:all .2s;font-size:16px;}
+.sbtn:hover{transform:scale(1.07);box-shadow:0 5px 14px rgba(26,107,74,.34);}
+.sbtn:active{transform:scale(.95);}
+.sbtn:disabled{background:var(--s200);color:var(--s400);box-shadow:none;transform:none;cursor:not-allowed;}
+
+/* ── Appts view ───────────────────────────────────────── */
+.alist{flex:1;overflow-y:auto;padding:14px 18px;}
+.alist::-webkit-scrollbar{width:4px;}
+.alist::-webkit-scrollbar-thumb{background:var(--s200);border-radius:2px;}
+.ali{background:white;border:1px solid var(--s200);border-radius:var(--rad-md);padding:14px;margin-bottom:9px;box-shadow:var(--sh-sm);transition:all .2s;}
+.ali:hover{box-shadow:var(--sh-md);border-color:var(--g100);}
+.ali-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.ali-ref{font-size:11px;font-weight:600;color:var(--s400);}
+.sbadge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px;}
+.sc{background:#dcfce7;color:#166534}.sx{background:#fee2e2;color:#991b1b}.sr{background:#dbeafe;color:#1e40af}.sp{background:#fef9c3;color:#854d0e}.sd{background:#f3e8ff;color:#6b21a8}
+.ali-doc{font-size:14px;font-weight:600;color:var(--s800);}
+.ali-spec{font-size:12px;color:var(--g400);font-weight:500;margin-top:2px;}
+.ali-meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:9px;padding-top:9px;border-top:1px solid var(--s100);}
+.ami{font-size:12px;color:var(--s500);display:flex;align-items:center;gap:4px;}
+.ali-btns{display:flex;gap:7px;margin-top:10px;}
+
+/* ── Doctors view ─────────────────────────────────────── */
+.fbar{padding:10px 18px;border-bottom:1px solid var(--s100);display:flex;gap:8px;flex-shrink:0;}
+.fsel{padding:8px 11px;border:1px solid var(--s200);border-radius:var(--rad-sm);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--s600);background:white;cursor:pointer;outline:none;}
+.fsel:focus{border-color:var(--g400);}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:11px;padding:14px 18px;overflow-y:auto;flex:1;}
+.dgrid::-webkit-scrollbar{width:4px;}
+.dgrid::-webkit-scrollbar-thumb{background:var(--s200);border-radius:2px;}
+.dc{background:white;border:1px solid var(--s200);border-radius:var(--rad-md);padding:15px;transition:all .2s;cursor:pointer;box-shadow:var(--sh-sm);}
+.dc:hover{box-shadow:var(--sh-md);border-color:var(--g200);}
+.dav{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--g50),var(--g100));display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:9px;}
+.dn{font-size:13px;font-weight:600;color:var(--s800);}
+.ds{font-size:12px;color:var(--g400);font-weight:500;margin-top:2px;}
+.dr{display:flex;align-items:center;gap:4px;margin-top:7px;font-size:12px;color:var(--s500);}
+.star{color:var(--a400);font-size:12px;}
+.rv{font-weight:600;color:var(--s700);}
+.dh{font-size:11px;color:var(--s400);margin-top:4px;}
+.df{margin-top:9px;padding-top:9px;border-top:1px solid var(--s100);font-size:13px;font-weight:600;color:var(--g600);}
+
+/* ── Shared empty state ───────────────────────────────── */
+.empty{text-align:center;padding:50px 20px;color:var(--s400);}
+.e-ico{font-size:50px;margin-bottom:13px;opacity:.6;}
+.e-ttl{font-size:15px;font-weight:600;color:var(--s600);margin-bottom:5px;}
+.e-sub{font-size:13px;}
+
+/* ── Spinner ──────────────────────────────────────────── */
+.spin{width:20px;height:20px;border:2px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:sp .7s linear infinite;}
+.spd{width:26px;height:26px;border:3px solid var(--s200);border-top-color:var(--g400);border-radius:50%;animation:sp .7s linear infinite;margin:0 auto;}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── Toast ────────────────────────────────────────────── */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--s800);color:white;padding:9px 20px;border-radius:20px;font-size:13px;font-weight:500;opacity:0;transition:opacity .25s;pointer-events:none;z-index:999;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.3);}
+.toast.on{opacity:1;}
+
+/* ── Responsive ───────────────────────────────────────── */
+@media(max-width:768px){
+  body{padding:0;align-items:stretch;}
+  .wrap{flex-direction:column;gap:0;height:100vh;max-height:none;}
+  .sidebar{display:none;}
+  .main{border-radius:0;height:100vh;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ───────────────── SIDEBAR ─────────────────────── -->
+  <div class="sidebar">
+    <div class="sb-head">
+      <div class="brand">
+        <div class="brand-icon">🏥</div>
+        <span class="brand-name">MedAssist</span>
+      </div>
+      <div class="brand-tag">Healthcare Agent</div>
+    </div>
+
+    <div class="pt-card" id="ptCard">
+      <div class="pt-label">Logged in as</div>
+      <div class="pt-name" id="ptName">—</div>
+      <div class="pt-id" id="ptId">—</div>
+    </div>
+
+    <div class="sb-nav">
+      <div class="nav-sec">Navigation</div>
+      <button class="nb on" id="nbChat" onclick="goView('chat')">
+        <span class="nb-ico">💬</span> AI Chat
+      </button>
+      <button class="nb" id="nbAppt" onclick="goView('appt')">
+        <span class="nb-ico">📅</span> My Appointments
+        <span class="nb-badge" id="apptBadge" style="display:none">0</span>
+      </button>
+      <button class="nb" id="nbDoc" onclick="goView('doc')">
+        <span class="nb-ico">👨‍⚕️</span> Find Doctors
+      </button>
+
+      <div class="nav-sec" style="margin-top:6px;">Quick Actions</div>
+      <button class="nb" onclick="qchat('Book me a cardiology appointment tomorrow morning')">
+        <span class="nb-ico">➕</span> Book Appointment
+      </button>
+      <button class="nb" onclick="qchat('Show my appointments')">
+        <span class="nb-ico">🔍</span> Check Status
+      </button>
+      <button class="nb" onclick="doSwitch()">
+        <span class="nb-ico">🔄</span> Switch Patient
+      </button>
+    </div>
+
+    <div class="sb-foot">
+      <div class="conn-row">
+        <div class="conn-dot" id="cdot"></div>
+        <span id="clbl">Connecting…</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────────── MAIN PANEL ──────────────────── -->
+  <div class="main">
+
+    <!-- LOGIN VIEW -->
+    <div class="view on" id="vLogin" style="align-items:center;justify-content:center;padding:36px 24px;">
+      <div class="login-icon">🩺</div>
+      <div class="login-title">Welcome to MedAssist</div>
+      <p class="login-sub">Your AI-powered healthcare appointment assistant. Enter your Patient ID to get started.</p>
+
+      <div class="lform">
+        <div><label class="fl" for="pidIn">Patient ID</label>
+          <input class="fi" type="number" id="pidIn" placeholder="e.g. 1" min="1" autocomplete="off"
+                 onkeydown="if(event.key==='Enter') doLogin()">
+          <span class="ferr" id="lerr">Patient not found. Please check your ID.</span>
+        </div>
+        <button class="btn-p" id="lbtn" onclick="doLogin()">
+          <span id="ltxt">Continue →</span>
+        </button>
+        <div class="divider">or</div>
+        <button class="btn-s" onclick="doDemo()">🎭 Try Demo — Patient ID: 1</button>
+      </div>
+
+      <div class="feat-grid" style="margin-top:22px;">
+        <div class="feat">📅 Book appointments</div>
+        <div class="feat">❌ Cancel bookings</div>
+        <div class="feat">🔄 Reschedule easily</div>
+        <div class="feat">📋 View history</div>
+      </div>
+    </div>
+
+    <!-- CHAT HEADER (hidden until logged in) -->
+    <div class="ph" id="chatHdr" style="display:none;">
+      <div>
+        <div class="ph-title">AI Appointment Agent</div>
+        <div class="ph-sub" id="chatSub">Ask me anything about your appointments</div>
+      </div>
+      <div class="ph-acts">
+        <button class="ico-btn" title="My appointments" onclick="goView('appt')">📋</button>
+        <button class="ico-btn" title="Find doctors" onclick="goView('doc')">🔍</button>
+      </div>
+    </div>
+
+    <!-- CHAT VIEW -->
+    <div class="view" id="vChat">
+      <div class="msgs" id="msgs"></div>
+
+      <div class="trow" id="trow">
+        <div class="mav" style="background:linear-gradient(135deg,#1a6b4a,#2d9b6e);">🤖</div>
+        <div class="tbub">
+          <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
+        </div>
+      </div>
+
+      <div class="chips" id="chips">
+        <div class="chip" onclick="qchat('Book a cardiology appointment tomorrow morning')">📅 Book appointment</div>
+        <div class="chip" onclick="qchat('Show my appointments')">📋 My appointments</div>
+        <div class="chip" onclick="qchat('I need a female dermatologist next week')">👩‍⚕️ Female doctor</div>
+        <div class="chip" onclick="qchat('I have severe chest pain, need urgent care')">🚨 Urgent care</div>
+      </div>
+
+      <div class="esc-bar" id="escBar">⚠️ A healthcare coordinator has been notified and will contact you shortly.</div>
+
+      <div class="ibar">
+        <div class="iwrap">
+          <textarea id="ti" rows="1"
+                    placeholder="e.g. 'Book me a cardiologist for Thursday morning'"
+                    onkeydown="hKey(event)" oninput="grow(this)"></textarea>
+        </div>
+        <button class="sbtn" id="sbtn" onclick="send()">➤</button>
+      </div>
+    </div>
+
+    <!-- APPOINTMENTS VIEW -->
+    <div class="view" id="vAppt">
+      <div class="ph">
+        <div><div class="ph-title">My Appointments</div><div class="ph-sub">All your scheduled &amp; past appointments</div></div>
+        <button class="ico-btn" onclick="goView('chat')">💬</button>
+      </div>
+      <div class="alist" id="alist">
+        <div class="empty"><div class="spd"></div><p style="margin-top:13px;font-size:13px;">Loading…</p></div>
+      </div>
+    </div>
+
+    <!-- DOCTORS VIEW -->
+    <div class="view" id="vDoc">
+      <div class="ph">
+        <div><div class="ph-title">Find Doctors</div><div class="ph-sub">Browse available specialists</div></div>
+        <button class="ico-btn" onclick="goView('chat')">💬</button>
+      </div>
+      <div class="fbar">
+        <select class="fsel" id="specF" onchange="loadDocs()">
+          <option value="">All Specialties</option>
+          <option value="cardiology">Cardiology</option>
+          <option value="dermatology">Dermatology</option>
+          <option value="neurology">Neurology</option>
+          <option value="orthopedics">Orthopedics</option>
+          <option value="gynecology">Gynecology</option>
+          <option value="general">General Medicine</option>
+        </select>
+        <select class="fsel" id="cityF" onchange="loadDocs()">
+          <option value="">All Cities</option>
+          <option value="Hyderabad">Hyderabad</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Delhi">Delhi</option>
+          <option value="Bangalore">Bangalore</option>
+        </select>
+      </div>
+      <div class="dgrid" id="dgrid">
+        <div style="grid-column:1/-1;text-align:center;padding:40px;"><div class="spd"></div><p style="margin-top:13px;font-size:13px;color:#94a3b8;">Loading…</p></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /wrap -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── Config ───────────────────────────────────────────── */
+// Auto-detects: when served by FastAPI use same origin; otherwise localhost:8000
+const API = (() => {
+  // file:// protocol = opened locally, point to localhost backend
+  if (window.location.protocol === 'file:') return 'http://localhost:8000/api/v1';
+  // port 8000 = local dev server
+  if (window.location.port === '8000') return window.location.origin + '/api/v1';
+  // Any other origin (Railway, Render, custom domain) = same origin IS the backend
+  return window.location.origin + '/api/v1';
+})();
+
+/* ── State ───────────────────────────────────────────── */
+const S = {
+  pid: null, name: '', sid: null,
+  busy: false,
+  hist: [],   // conversation history [{role,content}]
+};
+
+/* ── Boot ─────────────────────────────────────────────── */
+addEventListener('DOMContentLoaded', ping);
+
+async function ping() {
+  try {
+    const r = await fetch(`${API}/health`, { signal: AbortSignal.timeout(4000) });
+    const d = await r.json();
+    setConn(d.status === 'ok');
+  } catch { setConn(false); }
+}
+
+function setConn(ok) {
+  document.getElementById('cdot').style.background = ok ? '#22c55e' : '#f43f5e';
+  document.getElementById('clbl').textContent = ok ? 'Backend connected' : 'Backend offline';
+}
+
+/* ── Auth ─────────────────────────────────────────────── */
+function doDemo() { document.getElementById('pidIn').value = '1'; doLogin(); }
+
+async function doLogin() {
+  const inp  = document.getElementById('pidIn');
+  const err  = document.getElementById('lerr');
+  const btn  = document.getElementById('lbtn');
+  const txt  = document.getElementById('ltxt');
+  const id   = parseInt(inp.value);
+
+  err.classList.remove('on'); inp.classList.remove('err');
+
+  if (!id || id < 1) {
+    inp.classList.add('err');
+    err.textContent = 'Please enter a valid Patient ID.';
+    err.classList.add('on'); return;
+  }
+
+  btn.disabled = true;
+  txt.innerHTML = '<div class="spin"></div>';
+
+  try {
+    let name = null;
+    // Try /validate, fallback to /patients/:id
+    try {
+      const r = await fetch(`${API}/patients/${id}/validate`);
+      if (r.ok) { const d = await r.json(); name = d.full_name; }
+      else throw 0;
+    } catch {
+      const r2 = await fetch(`${API}/patients/${id}`);
+      if (!r2.ok) throw new Error('not found');
+      const d2 = await r2.json(); name = d2.full_name;
+    }
+
+    S.pid = id; S.name = name || `Patient ${id}`;
+    S.hist = []; S.sid = null;
+
+    // Update sidebar
+    document.getElementById('ptCard').classList.add('on');
+    document.getElementById('ptName').textContent = S.name;
+    document.getElementById('ptId').textContent   = `Patient ID: ${id}`;
+    document.getElementById('chatHdr').style.display = 'flex';
+    document.getElementById('chatSub').textContent = `Hi ${S.name.split(' ')[0]}!`;
+
+    // Switch to chat
+    document.getElementById('vLogin').classList.remove('on');
+    goView('chat');
+
+    // Greet
+    agentBub(
+      `Hi ${S.name.split(' ')[0]}! 👋 I'm your MedAssist AI agent.\n\n` +
+      `I can help you:\n• Book appointments with specialists\n` +
+      `• Cancel or reschedule existing appointments\n• View your appointment history\n\n` +
+      `Just tell me what you need in plain language!`
+    );
+    document.getElementById('ti').focus();
+
+  } catch {
+    inp.classList.add('err');
+    err.textContent = 'Patient not found. Check the ID or run seed_data.py first.';
+    err.classList.add('on');
+  } finally {
+    btn.disabled = false; txt.textContent = 'Continue →';
+  }
+}
+
+function doSwitch() {
+  S.pid = null; S.name = ''; S.hist = [];
+  document.getElementById('msgs').innerHTML = '';
+  document.getElementById('chatHdr').style.display = 'none';
+  document.getElementById('ptCard').classList.remove('on');
+  document.getElementById('escBar').classList.remove('on');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  document.getElementById('vLogin').classList.add('on');
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('on'));
+  document.getElementById('pidIn').value = '';
+  document.getElementById('lerr').classList.remove('on');
+}
+
+/* ── View switching ───────────────────────────────────── */
+function goView(v) {
+  document.querySelectorAll('.view').forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(x => x.classList.remove('on'));
+
+  const map = {
+    chat: ['vChat', 'nbChat'],
+    appt: ['vAppt', 'nbAppt'],
+    doc:  ['vDoc',  'nbDoc'],
+  };
+  if (!map[v]) return;
+  document.getElementById(map[v][0]).classList.add('on');
+  const nb = document.getElementById(map[v][1]);
+  if (nb) nb.classList.add('on');
+
+  if (v === 'appt' && S.pid) loadAppts();
+  if (v === 'doc') loadDocs();
+}
+
+/* ── Chat ─────────────────────────────────────────────── */
+async function send() {
+  const ta  = document.getElementById('ti');
+  const msg = ta.value.trim();
+  if (!msg || S.busy) return;
+
+  ta.value = ''; ta.style.height = 'auto';
+  userBub(msg);
+  document.getElementById('chips').style.opacity = '.5';
+  showTyp(true); setBusy(true);
+
+  S.hist.push({ role: 'user', content: msg });
+
+  try {
+    const r = await fetch(`${API}/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        patient_id: S.pid,
+        message:    msg,
+        session_id: S.sid,
+        conversation_history: S.hist.slice(-10),
+      })
+    });
+
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      throw new Error(e.detail || `Server error ${r.status}`);
+    }
+
+    const d = await r.json();
+    S.sid = d.session_id;
+    S.hist.push({ role: 'assistant', content: d.message });
+
+    agentBub(d.message);
+
+    if (d.status === 'completed' && d.appointment_id) {
+      apptCard(d.appointment_id, d.appointment_details || {});
+      postBookChips();
+      refreshBadge();
+    }
+
+    if (d.status === 'escalated') {
+      document.getElementById('escBar').classList.add('on');
+    }
+
+  } catch (e) {
+    console.error(e);
+    agentBub(e.message.includes('fetch')
+      ? '⚠️ Cannot reach backend. Is the server running on port 8000?'
+      : `❌ ${e.message}`);
+    S.hist.pop();
+  } finally {
+    showTyp(false); setBusy(false);
+  }
+}
+
+function qchat(msg) {
+  if (!S.pid) { toast('Please log in first'); return; }
+  goView('chat');
+  document.getElementById('ti').value = msg;
+  send();
+}
+
+/* ── Bubble builders ──────────────────────────────────── */
+function userBub(t) {
+  const row = el('div','mrow u');
+  row.innerHTML = `
+    <div class="mc" style="align-items:flex-end;">
+      <div class="bub">${esc(t)}</div>
+      <div class="mtime">${ft()}</div>
+    </div>
+    <div class="mav">👤</div>`;
+  app(row);
+}
+
+function agentBub(t) {
+  const row = el('div','mrow a');
+  row.innerHTML = `
+    <div class="mav" style="background:linear-gradient(135deg,#1a6b4a,#2d9b6e);">🤖</div>
+    <div class="mc">
+      <div class="bub">${fmt(t)}</div>
+      <div class="mtime">${ft()}</div>
+    </div>`;
+  app(row);
+}
+
+function apptCard(id, d) {
+  const slot = fs(d.slot_start, d.slot_end);
+  const row = el('div','mrow a');
+  row.innerHTML = `
+    <div class="mav" style="background:linear-gradient(135deg,#1a6b4a,#2d9b6e);">🤖</div>
+    <div class="mc">
+      <div class="ac">
+        <div class="ac-top">
+          <div class="ac-chk">✓</div>
+          <div><div class="ac-ttl">Appointment Confirmed</div><div class="ac-ref">APT-${id}</div></div>
+        </div>
+        <div class="ac-body">
+          ${d.doctor_name ? `<div class="ac-row"><span class="ac-ico">👨‍⚕️</span><div><div class="ac-lbl">Doctor</div><div class="ac-val">${esc(d.doctor_name)}${d.specialty ? ' · '+esc(d.specialty):''}</div></div></div>` : ''}
+          ${slot ? `<div class="ac-row"><span class="ac-ico">📅</span><div><div class="ac-lbl">Date &amp; Time</div><div class="ac-val">${esc(slot)}</div></div></div>` : ''}
+          ${d.hospital ? `<div class="ac-row"><span class="ac-ico">🏥</span><div><div class="ac-lbl">Hospital</div><div class="ac-val">${esc(d.hospital)}</div></div></div>` : ''}
+          <div class="ac-row"><span class="ac-ico">📱</span><div><div class="ac-lbl">Confirmation</div><div class="ac-val">SMS will be sent shortly</div></div></div>
+        </div>
+        <div class="ac-acts">
+          <button class="aa" onclick="qchat('Cancel appointment ${id}')">Cancel</button>
+          <button class="aa" onclick="qchat('Reschedule appointment ${id}')">Reschedule</button>
+          <button class="aa p" onclick="goView('appt')">View all</button>
+        </div>
+      </div>
+      <div class="mtime">${ft()}</div>
+    </div>`;
+  app(row);
+}
+
+function postBookChips() {
+  const c = document.getElementById('chips');
+  c.style.opacity = '1';
+  c.innerHTML = `
+    <div class="chip" onclick="qchat('Show my appointments')">📋 View appointments</div>
+    <div class="chip" onclick="qchat('Book another appointment')">📅 Book another</div>
+    <div class="chip" onclick="goView('appt')">🗓 Full list</div>`;
+}
+
+function app(e) {
+  const m = document.getElementById('msgs');
+  m.appendChild(e); m.scrollTop = m.scrollHeight;
+}
+
+/* ── Appointments ─────────────────────────────────────── */
+async function loadAppts() {
+  const area = document.getElementById('alist');
+  area.innerHTML = `<div class="empty"><div class="spd"></div><p style="margin-top:13px;font-size:13px;">Loading…</p></div>`;
+  try {
+    const r = await fetch(`${API}/appointments/${S.pid}`);
+    if (!r.ok) throw 0;
+    const d = await r.json();
+    renderAppts(d.appointments || []);
+  } catch {
+    area.innerHTML = `<div class="empty"><div class="e-ico">⚠️</div><div class="e-ttl">Could not load</div><div class="e-sub">Check backend connection</div></div>`;
+  }
+}
+
+async function refreshBadge() {
+  try {
+    const r = await fetch(`${API}/appointments/${S.pid}`);
+    if (!r.ok) return;
+    const d = await r.json();
+    const n = (d.appointments || []).filter(a => a.status === 'confirmed' || a.status === 'rescheduled').length;
+    const b = document.getElementById('apptBadge');
+    if (n > 0) { b.textContent = n; b.style.display = 'inline'; }
+    else b.style.display = 'none';
+  } catch {}
+}
+
+function renderAppts(list) {
+  const area = document.getElementById('alist');
+  if (!list.length) {
+    area.innerHTML = `<div class="empty"><div class="e-ico">📭</div><div class="e-ttl">No appointments yet</div><div class="e-sub">Use the AI chat to book your first appointment</div></div>`;
+    return;
+  }
+  const bc = { confirmed:'sc', cancelled:'sx', rescheduled:'sr', pending:'sp', completed:'sd' };
+  area.innerHTML = list.map(a => {
+    const slot = fs(a.slot_start, null);
+    return `
+      <div class="ali">
+        <div class="ali-top">
+          <span class="ali-ref">APT-${a.id}</span>
+          <span class="sbadge ${bc[a.status]||''}">${a.status}</span>
+        </div>
+        <div class="ali-doc">${esc(a.doctor_name||'Unknown Doctor')}</div>
+        <div class="ali-spec">${esc(a.specialty||'')}</div>
+        <div class="ali-meta">
+          ${slot?`<span class="ami">📅 ${esc(slot)}</span>`:''}
+          ${a.hospital?`<span class="ami">🏥 ${esc(a.hospital)}</span>`:''}
+          ${a.urgency&&a.urgency!=='normal'?`<span class="ami">⚡ ${a.urgency}</span>`:''}
+        </div>
+        ${a.status==='confirmed'||a.status==='rescheduled'?`
+        <div class="ali-btns">
+          <button class="aa" style="flex:1;" onclick="qchat('Cancel appointment ${a.id}')">Cancel</button>
+          <button class="aa" style="flex:1;" onclick="qchat('Reschedule appointment ${a.id}')">Reschedule</button>
+        </div>`:''}
+      </div>`;
+  }).join('');
+}
+
+/* ── Doctors ──────────────────────────────────────────── */
+async function loadDocs() {
+  const grid = document.getElementById('dgrid');
+  const spec = document.getElementById('specF').value;
+  const city = document.getElementById('cityF').value;
+  grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;"><div class="spd"></div><p style="margin-top:13px;font-size:13px;color:#94a3b8;">Loading…</p></div>`;
+  try {
+    const p = new URLSearchParams();
+    if (spec) p.set('specialty', spec);
+    if (city) p.set('city', city);
+    const r = await fetch(`${API}/doctors?${p}`);
+    if (!r.ok) throw 0;
+    const d = await r.json();
+    renderDocs(d.doctors || []);
+  } catch {
+    grid.innerHTML = `<div style="grid-column:1/-1;"><div class="empty"><div class="e-ico">⚠️</div><div class="e-ttl">Could not load doctors</div></div></div>`;
+  }
+}
+
+function renderDocs(docs) {
+  const grid = document.getElementById('dgrid');
+  if (!docs.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;"><div class="empty"><div class="e-ico">🔍</div><div class="e-ttl">No doctors found</div><div class="e-sub">Try a different filter</div></div></div>`;
+    return;
+  }
+  const ge = g => g==='female'?'👩‍⚕️':g==='male'?'👨‍⚕️':'🩺';
+  grid.innerHTML = docs.map(d => `
+    <div class="dc" onclick="qchat('Book me an appointment with ${esc(d.name)} this week')">
+      <div class="dav">${ge(d.gender)}</div>
+      <div class="dn">${esc(d.name)}</div>
+      <div class="ds">${esc(d.specialty||'')}</div>
+      <div class="dr"><span class="star">★</span><span class="rv">${(d.rating||0).toFixed(1)}</span>${d.experience?`<span style="color:#94a3b8">· ${d.experience} yrs</span>`:''}</div>
+      <div class="dh">🏥 ${esc(d.hospital||'')}${d.city?', '+esc(d.city):''}</div>
+      ${d.fee?`<div class="df">₹${Math.round(d.fee).toLocaleString('en-IN')} / visit</div>`:''}
+    </div>`).join('');
+}
+
+/* ── Utilities ────────────────────────────────────────── */
+function showTyp(v) {
+  document.getElementById('trow').classList.toggle('on', v);
+  if (v) { const m=document.getElementById('msgs'); m.scrollTop=m.scrollHeight; }
+}
+function setBusy(v) { S.busy=v; document.getElementById('sbtn').disabled=v; }
+function hKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();} }
+function grow(t) { t.style.height='auto'; t.style.height=Math.min(t.scrollHeight,120)+'px'; }
+function el(tag,cls) { const e=document.createElement(tag); if(cls)e.className=cls; return e; }
+function esc(t) { if(!t)return''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(t) { return esc(t).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>'); }
+function ft() { return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+function fs(s, e) {
+  if (!s) return '';
+  try {
+    const sd = new Date(s);
+    let o = sd.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})
+            + ' · '+sd.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    if (e) { const ed=new Date(e); o += ' – '+ed.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
+    return o;
+  } catch { return s; }
+}
+function toast(msg, ms=2500) {
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'), ms);
+}
+</script>
+</body>
+</html>
